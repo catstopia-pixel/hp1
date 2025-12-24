@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Review Board</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{
+      --cream:#FFF3D6;
+      --mint:#BFF3E2;
+      --sky:#BFE8FF;
+      --rose:#FFB8C6;
+      --sun:#FFD166;
+      --ink:#1B1B1E;
+      --line:#1B1B1E;
+    }
+    body{
+      background:
+        radial-gradient(1200px 600px at 18% 10%, var(--mint), transparent 60%),
+        radial-gradient(1200px 600px at 82% 10%, var(--rose), transparent 60%),
+        radial-gradient(1200px 600px at 50% 92%, var(--sky), transparent 55%),
+        var(--cream);
+      color: var(--ink);
+    }
+    .frame{
+      border: 3px solid var(--line);
+      box-shadow: 10px 10px 0 var(--line);
+      background: rgba(255,255,255,.74);
+      backdrop-filter: blur(6px);
+    }
+    .card{
+      border: 2px solid var(--line);
+      box-shadow: 8px 8px 0 var(--line);
+      background: white;
+    }
+    .badge{
+      border: 2px solid var(--line);
+      box-shadow: 4px 4px 0 var(--line);
+      background: var(--sun);
+    }
+    .btn{
+      border: 2px solid var(--line);
+      box-shadow: 6px 6px 0 var(--line);
+      background: white;
+      transition: transform .05s ease;
+    }
+    .btn:active{
+      transform: translate(2px, 2px);
+      box-shadow: 4px 4px 0 var(--line);
+    }
+    .rule{ border-top: 2px dashed var(--line); }
+  </style>
+</head>
+
+<body class="min-h-screen">
+  <header class="max-w-5xl mx-auto px-4 pt-10">
+    <div class="frame rounded-2xl p-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <div class="md:col-span-2">
+          <h1 class="text-3xl md:text-4xl font-black tracking-tight">REVIEW BOARD</h1>
+          <p class="mt-2 text-sm md:text-base">
+            책/영화 리뷰를 한 곳에 모읍니다. 정돈된 대칭, 비비드 톤, 빠른 CRUD.
+          </p>
+        </div>
+        <div class="flex md:justify-end">
+          <a href="{{ url_for('reviews.new_review') }}" class="btn rounded-xl px-5 py-3 font-black text-center">
+            + 새 리뷰 작성
+          </a>
+        </div>
+      </div>
+
+      <div class="rule my-5"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+        <div class="badge rounded-xl px-4 py-3">
+          <div class="text-xs font-black tracking-wide">⭐ 평균 별점</div>
+          <div class="text-2xl font-black">{{ avg_display }}</div>
+        </div>
+        <div class="badge rounded-xl px-4 py-3" style="background: var(--sky);">
+          <div class="text-xs font-black tracking-wide">총 리뷰 수</div>
+          <div class="text-2xl font-black">{{ count }}</div>
+        </div>
+        <div class="badge rounded-xl px-4 py-3" style="background: var(--mint);">
+          <div class="text-xs font-black tracking-wide">규칙</div>
+          <div class="text-sm font-black">별점은 1~5</div>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="mt-5 grid gap-2">
+            {% for category, message in messages %}
+              <div class="card rounded-xl px-4 py-3 {% if category == 'error' %}bg-red-50{% elif category == 'success' %}bg-green-50{% else %}bg-white{% endif %}">
+                <div class="text-sm font-black">{{ message }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pb-16 pt-8">
+    {% if not reviews %}
+      <div class="card rounded-2xl p-8 text-center">
+        <h2 class="text-xl font-black">아직 리뷰가 없습니다</h2>
+        <p class="mt-2 text-sm">첫 리뷰를 작성해서 보드를 완성해 보세요.</p>
+        <div class="mt-6">
+          <a href="{{ url_for('reviews.new_review') }}" class="btn rounded-xl px-5 py-3 font-black inline-block">
+            + 새 리뷰 작성
+          </a>
+        </div>
+      </div>
+    {% else %}
+      <div class="grid grid-cols-1 gap-6">
+        {% for r in reviews %}
+          <article class="card rounded-2xl p-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+              <div class="md:col-span-8">
+                <div class="flex items-start justify-between gap-3">
+                  <h3 class="text-xl md:text-2xl font-black leading-tight">{{ r.title }}</h3>
+                  <div class="badge rounded-xl px-3 py-2 shrink-0" style="background: var(--rose);">
+                    <div class="text-xs font-black tracking-wide">별점</div>
+                    <div class="text-lg font-black">⭐ {{ r.rating }}</div>
+                  </div>
+                </div>
+
+                <p class="mt-3 text-sm md:text-base leading-relaxed whitespace-pre-wrap">
+                  {{ r.content }}
+                </p>
+
+                <p class="mt-3 text-xs font-black opacity-70">
+                  작성일: {{ r.created_at.strftime("%Y-%m-%d %H:%M") }}
+                </p>
+              </div>
+
+              <div class="md:col-span-4 md:flex md:flex-col md:items-end gap-2">
+                <a class="btn rounded-xl px-4 py-2 font-black inline-block w-full md:w-auto text-center"
+                   href="{{ url_for('reviews.edit_review', review_id=r.id) }}">
+                  수정
+                </a>
+
+                <form method="post" action="{{ url_for('reviews.delete_review_post', review_id=r.id) }}" class="w-full md:w-auto">
+                  <button type="submit"
+                          class="btn rounded-xl px-4 py-2 font-black w-full md:w-auto"
+                          onclick="return confirm('정말 삭제할까요?');"
+                          style="background: var(--sun);">
+                    삭제
+                  </button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>
